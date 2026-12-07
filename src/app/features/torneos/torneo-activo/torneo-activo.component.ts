@@ -8,6 +8,7 @@ import { NotificacionService } from '../../../core/services/notificacion.service
 import { PartidoService } from '../../../core/services/partido.service';
 import { TorneoService } from '../../../core/services/torneo.service';
 import { mensajeDeError } from '../../../core/utils/problema-api';
+import { ConfetiComponent } from '../confeti/confeti.component';
 import { GanadorElegido, LlavesComponent } from '../llaves/llaves.component';
 
 /**
@@ -16,7 +17,7 @@ import { GanadorElegido, LlavesComponent } from '../llaves/llaves.component';
  */
 @Component({
   selector: 'app-torneo-activo',
-  imports: [LlavesComponent],
+  imports: [LlavesComponent, ConfetiComponent],
   templateUrl: './torneo-activo.component.html',
   // Las tarjetas son hijas directas del componente: se separan igual que en el resto de las pantallas
   styles: `
@@ -48,6 +49,8 @@ export class TorneoActivoComponent implements OnInit {
   protected readonly finalizando = signal(false);
   /** Mientras la API guarda un resultado se bloquea el resto. */
   protected readonly guardando = signal(false);
+  /** Confeti en pantalla: se muestra cuando el owner carga la final y aparece el campeón. */
+  protected readonly celebrando = signal(false);
 
   ngOnInit(): void {
     this.cargarLlaves();
@@ -103,7 +106,7 @@ export class TorneoActivoComponent implements OnInit {
         next: () => {
           this.guardando.set(false);
           this.notificaciones.exito(`Resultado cargado: ganó ${elegido.ganador.nombre}.`);
-          this.recargarLlaves();
+          this.recargarLlaves(true);
         },
         error: (err: HttpErrorResponse) => {
           this.guardando.set(false);
@@ -133,9 +136,14 @@ export class TorneoActivoComponent implements OnInit {
   }
 
   /** Después de un cambio de resultados solo hace falta volver a pedir las llaves (se borran en cascada los cruces siguientes). */
-  private recargarLlaves(): void {
+  private recargarLlaves(puedeCelebrar = false): void {
     this.torneoService.obtenerLlaves(this.torneo().id).subscribe({
-      next: (llave) => this.llave.set(llave),
+      next: (llave) => {
+        const teniaCampeon = this.llave()?.campeon != null;
+        this.llave.set(llave);
+        // Solo se festeja cuando este resultado definió al campeón, no cada vez que se abre un torneo ya definido
+        this.celebrando.set(puedeCelebrar && !teniaCampeon && llave.campeon != null);
+      },
       error: (err: HttpErrorResponse) => this.notificaciones.error(mensajeDeError(err)),
     });
   }

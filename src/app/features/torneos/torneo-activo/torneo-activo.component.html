@@ -36,6 +36,9 @@
     <button class="btn out sm reintentar" type="button" (click)="cargarLlaves()">Reintentar</button>
   </section>
 } @else if (llave(); as l) {
+  @if (celebrando()) {
+    <app-confeti (terminado)="celebrando.set(false)" />
+  }
   @if (l.campeon; as campeon) {
     <section class="card gold">
       <h2><span class="badge g">Campeón</span> {{ campeon.nombre }}</h2>

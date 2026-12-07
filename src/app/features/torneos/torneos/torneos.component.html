@@ -1,0 +1,26 @@
+<div class="pagina">
+  @if (cargando()) {
+    <section class="card">
+      <p class="muted" role="status">Cargando los torneos...</p>
+    </section>
+  } @else if (errorCarga(); as mensaje) {
+    <section class="card gold">
+      <h2>Torneo</h2>
+      <p class="error general" role="alert">{{ mensaje }}</p>
+      <button class="btn out sm reintentar" type="button" (click)="cargar()">Reintentar</button>
+    </section>
+  } @else {
+    @for (torneo of activos(); track torneo.id) {
+      <app-torneo-activo [torneo]="torneo" (cambio)="alCambiar()" />
+    } @empty {
+      <section class="card gold">
+        <h2>Torneo</h2>
+        <p class="muted">No hay torneos activos.</p>
+      </section>
+    }
+    @if (esOwner() && hayTipoLibre()) {
+      <app-torneo-crear [tiposOcupados]="tiposOcupados()" (creado)="alCambiar()" />
+    }
+  }
+  <app-historial />
+</div>

@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, output, signal } from '@angular/core';
+import { Component, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 
 import { TIPOS_EQUIPO, TipoEquipo } from '../../../core/models/equipo.model';
@@ -21,6 +21,9 @@ export class TorneoCrearComponent {
 
   readonly creado = output<Torneo>();
 
+  /** Tipos que ya tienen un torneo activo: solo se permite uno por tipo, así que no se pueden elegir. */
+  readonly tiposOcupados = input<TipoEquipo[]>([]);
+
   protected readonly tipos = TIPOS_EQUIPO;
   protected readonly datos: { nombre: string; tipo: TipoEquipo; cantidadEquipos: number | null } = {
     nombre: '',
@@ -28,6 +31,23 @@ export class TorneoCrearComponent {
     cantidadEquipos: 4,
   };
   protected readonly enviando = signal(false);
+
+  constructor() {
+    // Si el tipo elegido ya tiene torneo activo, se pasa al primero que esté libre
+    effect(() => {
+      const ocupados = this.tiposOcupados();
+      if (ocupados.includes(this.datos.tipo)) {
+        const libre = this.tipos.find((t) => !ocupados.includes(t.valor));
+        if (libre) {
+          this.datos.tipo = libre.valor;
+        }
+      }
+    });
+  }
+
+  protected ocupado(tipo: TipoEquipo): boolean {
+    return this.tiposOcupados().includes(tipo);
+  }
 
   protected cantidadValida(): boolean {
     const c = this.datos.cantidadEquipos;

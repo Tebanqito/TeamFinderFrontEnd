@@ -47,6 +47,54 @@ describe('AmigosListaComponent', () => {
     expect(raiz.querySelectorAll('button').length).toBe(2);
   });
 
+  describe('paginación', () => {
+    const muchos = (n: number) => Array.from({ length: n }, (_, i) => amigoDePrueba({ id: i + 1, nombre: `amigo${i + 1}` }));
+    const botones = () => Array.from(raiz.querySelectorAll('nav button')) as HTMLButtonElement[];
+
+    it('con 6 amigos o menos no muestra la paginación', async () => {
+      await abrir(muchos(6));
+
+      expect(raiz.querySelector('nav')).toBeNull();
+      expect(raiz.querySelectorAll('p').length).toBe(6);
+    });
+
+    it('con más de 6 amigos muestra de a 6 y permite pasar de página', async () => {
+      await abrir(muchos(14));
+
+      expect(raiz.querySelectorAll('p').length).toBe(6);
+      expect(raiz.textContent).toContain('Página 1 de 3');
+      expect(raiz.textContent).toContain('amigo1');
+      expect(raiz.textContent).not.toContain('amigo7');
+      expect(botones()[0].disabled).toBe(true);
+
+      botones()[1].click();
+      await fixture.whenStable();
+
+      expect(raiz.textContent).toContain('Página 2 de 3');
+      expect(raiz.textContent).toContain('amigo7');
+      expect(raiz.textContent).not.toContain('amigo1 ');
+
+      botones()[1].click();
+      await fixture.whenStable();
+
+      expect(raiz.querySelectorAll('p').length).toBe(2);
+      expect(botones()[1].disabled).toBe(true);
+    });
+
+    it('si la última página queda vacía al quitar un amigo, vuelve a la anterior', async () => {
+      await abrir(muchos(7));
+      botones()[1].click();
+      await fixture.whenStable();
+      expect(raiz.textContent).toContain('Página 2 de 2');
+
+      fixture.componentRef.setInput('amigos', muchos(6));
+      await fixture.whenStable();
+
+      expect(raiz.querySelector('nav')).toBeNull();
+      expect(raiz.querySelectorAll('p').length).toBe(6);
+    });
+  });
+
   it('Quitar manda DELETE /amigos/{id}, avisa y pide refrescar', async () => {
     await abrir([amigoDePrueba()]);
 

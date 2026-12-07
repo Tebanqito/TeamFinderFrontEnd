@@ -36,4 +36,20 @@ describe('AmigoService', () => {
     req.flush(null, { status: 204, statusText: 'No Content' });
     http.verify();
   });
+
+  it('sugerencias pide GET /amigos/sugerencias con el texto como parámetro "nombre"', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const http = TestBed.inject(HttpTestingController);
+    let recibidos: { id: number; nombre: string }[] = [];
+
+    TestBed.inject(AmigoService).sugerencias('an').subscribe((u) => (recibidos = u));
+
+    const req = http.expectOne((r) => r.url === `${environment.apiUrl}/amigos/sugerencias`);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.get('nombre')).toBe('an');
+    req.flush([{ id: 1, nombre: 'ana' }]);
+    http.verify();
+
+    expect(recibidos).toEqual([{ id: 1, nombre: 'ana' }]);
+  });
 });

@@ -52,3 +52,18 @@
   background: var(--gold);
   color: var(--navy);
 }
+
+@media (max-width: 480px) {
+  .tarjeta {
+    padding: 1rem 1rem 1.2rem;
+  }
+
+  .marca {
+    font-size: 1.9rem;
+  }
+
+  .pestanias a {
+    flex: 1;
+    text-align: center;
+  }
+}

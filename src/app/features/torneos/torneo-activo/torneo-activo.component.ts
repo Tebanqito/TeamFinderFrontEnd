@@ -23,6 +23,7 @@ import { GanadorElegido, LlavesComponent } from '../llaves/llaves.component';
   styles: `
     :host {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 1.2rem;
     }
   `,

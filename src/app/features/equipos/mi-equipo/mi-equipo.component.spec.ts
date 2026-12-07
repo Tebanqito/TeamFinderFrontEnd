@@ -5,7 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
 import { EquipoDetalle } from '../../../core/models/equipo.model';
 import { NotificacionService } from '../../../core/services/notificacion.service';
-import { amigoDePrueba, equipoDePrueba } from '../../../core/testing/datos-prueba';
+import { amigoDePrueba, equipoDePrueba, torneoDePrueba } from '../../../core/testing/datos-prueba';
 import { MiEquipoComponent } from './mi-equipo.component';
 
 describe('MiEquipoComponent', () => {
@@ -137,18 +137,28 @@ describe('MiEquipoComponent', () => {
   describe('abandonar', () => {
     beforeEach(() => abrir());
 
-    it('pide confirmación y recién al confirmar envía DELETE /miembros/me', async () => {
+    const urlTorneos = `${environment.apiUrl}/torneos/activos`;
+    /** Abre la confirmación y contesta qué torneos activos hay. */
+    const empezar = async (torneos = [torneoDePrueba({ equipos: [{ id: 99, nombre: 'Otro' }] })]) => {
+      boton('Abandonar equipo').click();
+      await fixture.whenStable();
+      http.expectOne(urlTorneos).flush(torneos);
+      await fixture.whenStable();
+    };
+    const enTorneo = () => [torneoDePrueba({ equipos: [{ id: 7, nombre: 'Los Cóndores' }] })];
+
+    it('sin torneo pide confirmación y recién al confirmar envía DELETE /miembros/me sin reemplazo', async () => {
       let salio = false;
       fixture.componentInstance.abandonado.subscribe(() => (salio = true));
 
-      boton('Abandonar equipo').click();
-      await fixture.whenStable();
+      await empezar();
       http.expectNone(`${url}/7/miembros/me`);
 
       boton('Sí, abandonar').click();
       await fixture.whenStable();
       const req = http.expectOne(`${url}/7/miembros/me`);
       expect(req.request.method).toBe('DELETE');
+      expect(req.request.params.has('reemplazoId')).toBe(false);
       req.flush(null, { status: 204, statusText: 'No Content' });
       await fixture.whenStable();
 
@@ -156,26 +166,76 @@ describe('MiEquipoComponent', () => {
       expect(avisos.actual()!.texto).toBe('Abandonaste el equipo.');
     });
 
-    it('si el equipo juega el torneo activo muestra el 409 y no emite', async () => {
+    it('si el equipo juega un torneo activo pide elegir un amigo sin equipo (solo los que no tienen equipo)', async () => {
+      await empezar(enTorneo());
+      http.expectOne(urlAmigos).flush([amigoDePrueba(), amigoDePrueba({ id: 10, nombre: 'ana', equipoId: 3 })]);
+      await fixture.whenStable();
+
+      expect(raiz.textContent).toContain('elegí a un amigo sin equipo que ocupe tu lugar');
+      const opciones = Array.from(raiz.querySelectorAll('select[name="reemplazo"] option')).map((o) => o.textContent?.trim());
+      expect(opciones).toEqual(['Elegí un amigo', 'lucas']);
+      expect(boton('Sí, abandonar')).toBeUndefined();
+      expect(boton('Abandonar y dejar al reemplazo').disabled).toBe(true);
+    });
+
+    it('con reemplazo elegido envía reemplazoId y emite el abandono', async () => {
       let salio = false;
       fixture.componentInstance.abandonado.subscribe(() => (salio = true));
-
-      boton('Abandonar equipo').click();
+      await empezar(enTorneo());
+      http.expectOne(urlAmigos).flush([amigoDePrueba({ id: 5, nombre: 'lucas' })]);
       await fixture.whenStable();
+
+      const select = raiz.querySelector<HTMLSelectElement>('select[name="reemplazo"]')!;
+      select.value = select.options[1].value;
+      select.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+      boton('Abandonar y dejar al reemplazo').click();
+      await fixture.whenStable();
+
+      const req = http.expectOne((r) => r.url === `${url}/7/miembros/me`);
+      expect(req.request.params.get('reemplazoId')).toBe('5');
+      req.flush(null, { status: 204, statusText: 'No Content' });
+      await fixture.whenStable();
+
+      expect(salio).toBe(true);
+    });
+
+    it('si no tiene amigos sin equipo avisa que no puede abandonar y no ofrece el botón', async () => {
+      await empezar(enTorneo());
+      http.expectOne(urlAmigos).flush([amigoDePrueba({ equipoId: 3 })]);
+      await fixture.whenStable();
+
+      expect(raiz.textContent).toContain('no tenés amigos sin equipo');
+      expect(raiz.querySelector('select[name="reemplazo"]')).toBeNull();
+      expect(boton('Abandonar y dejar al reemplazo')).toBeUndefined();
+    });
+
+    it('si la API rechaza la salida muestra el motivo y no emite', async () => {
+      let salio = false;
+      fixture.componentInstance.abandonado.subscribe(() => (salio = true));
+      await empezar();
       boton('Sí, abandonar').click();
       await fixture.whenStable();
       http
         .expectOne(`${url}/7/miembros/me`)
-        .flush({ detail: 'No podés abandonar un equipo que participa del torneo activo' }, { status: 409, statusText: 'Conflict' });
+        .flush({ detail: 'Tu equipo participa de un torneo activo: elegí a un amigo sin equipo para que te reemplace' }, { status: 409, statusText: 'Conflict' });
       await fixture.whenStable();
 
       expect(salio).toBe(false);
       expect(raiz.querySelector('.error.general')!.textContent).toContain('torneo activo');
     });
 
-    it('Cancelar no llama a la API', async () => {
+    it('si no se pudo consultar los torneos se ofrece la confirmación común', async () => {
       boton('Abandonar equipo').click();
       await fixture.whenStable();
+      http.expectOne(urlTorneos).flush({ detail: 'error' }, { status: 500, statusText: 'Server Error' });
+      await fixture.whenStable();
+
+      expect(boton('Sí, abandonar')).toBeDefined();
+    });
+
+    it('Cancelar no llama a la API', async () => {
+      await empezar();
       boton('Cancelar').click();
       await fixture.whenStable();
 

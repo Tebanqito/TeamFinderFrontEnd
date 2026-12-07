@@ -145,6 +145,7 @@ select.invalido {
 
 .pagina {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.2rem;
 }
 
@@ -214,7 +215,7 @@ select.invalido {
 
 .grilla {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   gap: 1rem;
 }
 
@@ -244,4 +245,61 @@ select.invalido {
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.8rem;
+}
+
+.paginacion {
+  flex-wrap: wrap;
+}
+
+/* ---------- Responsive ---------- */
+
+/* Tablet y celular */
+@media (max-width: 768px) {
+  .btn.sm {
+    padding: 0.4rem 0.8rem;
+  }
+}
+
+/* Celular */
+@media (max-width: 640px) {
+  body {
+    font-size: 14.5px;
+  }
+
+  /* 16px evita que el celular haga zoom al tocar un campo */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  .pagina {
+    gap: 1rem;
+  }
+
+  .card {
+    padding: 1rem;
+  }
+
+  .card h2 {
+    font-size: 1.3rem;
+  }
+
+  .grilla {
+    gap: 0.8rem;
+  }
+
+  /* Confirmaciones: el texto arriba y los botones repartidos en el ancho */
+  .confirmacion > span,
+  .confirmacion > label {
+    flex: 1 1 100%;
+  }
+
+  .confirmacion .btn {
+    flex: 1 1 auto;
+  }
+
+  .acciones .btn {
+    flex: 1 1 auto;
+  }
 }

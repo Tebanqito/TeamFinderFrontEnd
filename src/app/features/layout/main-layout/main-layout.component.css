@@ -70,3 +70,66 @@
   margin: 0 auto;
   padding: 1.5rem 2rem 1rem;
 }
+
+/* Tablet */
+@media (max-width: 900px) {
+  .top {
+    padding: 0.5rem 1rem;
+  }
+
+  .contenido {
+    padding: 1.2rem 1rem 1rem;
+  }
+}
+
+/* Celular: marca y sesión arriba, las pestañas ocupan todo el ancho abajo */
+@media (max-width: 640px) {
+  .top {
+    gap: 0.4rem 0.6rem;
+    padding: 0.5rem 0.8rem;
+  }
+
+  .marca {
+    flex: 1 1 auto;
+    gap: 0.5rem;
+  }
+
+  .logo {
+    width: 44px;
+    height: 44px;
+  }
+
+  .nombre {
+    font-size: 1.35rem;
+  }
+
+  .usuario {
+    order: 2;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .top > .btn {
+    order: 3;
+  }
+
+  .tabs {
+    order: 4;
+    flex: 1 1 100%;
+    gap: 0.25rem;
+  }
+
+  .tab {
+    flex: 1 1 0;
+    padding: 0.4rem 0.3rem;
+    font-size: 1rem;
+    text-align: center;
+  }
+
+  .contenido {
+    padding: 1rem 0.8rem 0.8rem;
+  }
+}

@@ -4,11 +4,15 @@
   gap: 48px;
   overflow-x: auto;
   padding: 0.6rem 0.4rem 1.2rem;
+  /* En pantallas angostas se desliza de costado y cada ronda se acomoda al soltar */
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
 }
 
 .col {
   display: flex;
   flex: 0 0 16rem;
+  scroll-snap-align: start;
   flex-direction: column;
   min-width: 0;
 }
@@ -127,4 +131,14 @@
   line-height: 2rem;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .col {
+    flex-basis: 13.5rem;
+  }
+
+  .m .t {
+    font-size: 0.9rem;
+  }
 }

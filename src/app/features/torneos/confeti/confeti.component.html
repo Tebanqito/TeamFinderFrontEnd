@@ -1,0 +1,16 @@
+<div class="confeti" aria-hidden="true">
+  @for (pieza of piezas; track $index) {
+    <i
+      class="pieza"
+      [class.redonda]="pieza.redonda"
+      [style.left.%]="pieza.izquierda"
+      [style.width.px]="pieza.tamanio"
+      [style.height.px]="pieza.redonda ? pieza.tamanio : pieza.tamanio * 1.6"
+      [style.background]="pieza.color"
+      [style.animation-delay.s]="pieza.demora"
+      [style.animation-duration.s]="pieza.duracion"
+      [style.--deriva.px]="pieza.deriva"
+      [style.--giro.deg]="pieza.giro"
+    ></i>
+  }
+</div>

@@ -1,0 +1,47 @@
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.confeti {
+  position: absolute;
+  inset: 0;
+}
+
+.pieza {
+  position: absolute;
+  top: -5vh;
+  border-radius: 2px;
+  opacity: 0;
+  animation-name: caer;
+  animation-timing-function: cubic-bezier(0.3, 0.1, 0.6, 1);
+  animation-fill-mode: forwards;
+}
+
+.pieza.redonda {
+  border-radius: 50%;
+}
+
+@keyframes caer {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--deriva), 105vh, 0) rotate(var(--giro));
+  }
+}
+
+/* Quien prefiere menos movimiento no ve la animación */
+@media (prefers-reduced-motion: reduce) {
+  :host {
+    display: none;
+  }
+}

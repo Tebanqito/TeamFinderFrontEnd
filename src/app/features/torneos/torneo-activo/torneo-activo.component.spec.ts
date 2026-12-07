@@ -133,6 +133,48 @@ describe('TorneoActivoComponent', () => {
       expect(boton('Borrar resultado')).toBeTruthy();
     });
 
+    describe('confeti', () => {
+      const final = () => {
+        const llave = llaveDePrueba();
+        llave.rondas[1].cruces[0].equipoUno = llave.rondas[0].cruces[0].equipoUno;
+        llave.rondas[1].cruces[0].equipoDos = llave.rondas[0].cruces[1].equipoUno;
+        return llave;
+      };
+      const conCampeon = () => llaveDePrueba({ campeon: { id: 1, nombre: 'Halcones' } });
+
+      const elegirGanador = async (nombre: string, llaveNueva: ReturnType<typeof llaveDePrueba>) => {
+        boton(nombre).click();
+        await fixture.whenStable();
+        http.expectOne(`${url}/1/partidos`).flush({}, { status: 201, statusText: 'Created' });
+        await fixture.whenStable();
+        await cargarLlaves(llaveNueva);
+      };
+
+      it('al abrir un torneo que ya tiene campeón no hay confeti', async () => {
+        await cargarLlaves(conCampeon());
+
+        expect(raiz.querySelector('app-confeti')).toBeNull();
+      });
+
+      it('si el resultado cargado no define al campeón no hay confeti', async () => {
+        await cargarLlaves();
+        await elegirGanador('Leones', llaveDePrueba());
+
+        expect(raiz.querySelector('app-confeti')).toBeNull();
+      });
+
+      it('cuando el resultado cargado define al campeón aparece el confeti y se va solo', async () => {
+        await cargarLlaves(final());
+        await elegirGanador('Halcones', conCampeon());
+
+        expect(raiz.querySelector('app-confeti')).not.toBeNull();
+
+        fixture.debugElement.query((d) => d.name === 'app-confeti').componentInstance.terminado.emit();
+        await fixture.whenStable();
+        expect(raiz.querySelector('app-confeti')).toBeNull();
+      });
+    });
+
     it('si la API rechaza el resultado muestra el motivo y vuelve a cargar las llaves', async () => {
       await cargarLlaves();
 

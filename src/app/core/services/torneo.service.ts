@@ -1,6 +1,6 @@
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, of, throwError } from 'rxjs';
+import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { Pagina } from '../models/pagina.model';
@@ -18,11 +18,9 @@ export class TorneoService {
     return this.http.post<Torneo>(this.url, datos);
   }
 
-  /** GET /torneos/activo. La API responde 404 si no hay uno: acá eso se convierte en null. */
-  obtenerActivo(): Observable<Torneo | null> {
-    return this.http.get<Torneo>(`${this.url}/activo`).pipe(
-      catchError((err: HttpErrorResponse) => (err.status === 404 ? of(null) : throwError(() => err))),
-    );
+  /** GET /torneos/activos: un torneo activo por tipo como máximo (puede haber uno de fútbol 5 y otro de fútbol 11). */
+  obtenerActivos(): Observable<Torneo[]> {
+    return this.http.get<Torneo[]>(`${this.url}/activos`);
   }
 
   /** GET /torneos/{id}. */

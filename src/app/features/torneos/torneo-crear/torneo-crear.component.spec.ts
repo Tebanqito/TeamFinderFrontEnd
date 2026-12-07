@@ -102,4 +102,28 @@ describe('TorneoCrearComponent', () => {
 
     expect(avisos.actual()!.texto).toContain('Ya existe un torneo activo');
   });
+
+  describe('con tipos que ya tienen un torneo activo', () => {
+    const opciones = () => Array.from(raiz.querySelectorAll<HTMLOptionElement>('select[name="tipo"] option'));
+
+    it('deshabilita el tipo ocupado, lo avisa en la opción y elige el que está libre', async () => {
+      fixture.componentRef.setInput('tiposOcupados', ['FUTBOL_5']);
+      await fixture.whenStable();
+
+      expect(opciones().map((o) => o.disabled)).toEqual([true, false]);
+      expect(opciones()[0].textContent).toContain('ya hay un torneo activo');
+      expect(raiz.querySelector<HTMLSelectElement>('select[name="tipo"]')!.selectedOptions[0].textContent).toContain('Fútbol 11');
+
+      await escribir('input[name="nombre"]', 'Copa 11');
+      await escribir('input[name="cantidadEquipos"]', '8');
+      await enviar();
+      const req = http.expectOne((r) => r.url === url && r.method === 'POST');
+      expect(req.request.body).toEqual({ nombre: 'Copa 11', tipo: 'FUTBOL_11', cantidadEquipos: 8 });
+      req.flush(torneoDePrueba({ tipo: 'FUTBOL_11' }), { status: 201, statusText: 'Created' });
+    });
+
+    it('sin tipos ocupados no deshabilita ninguna opción', () => {
+      expect(opciones().every((o) => !o.disabled)).toBe(true);
+    });
+  });
 });

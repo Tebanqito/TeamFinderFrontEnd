@@ -30,29 +30,31 @@ describe('TorneoService', () => {
     req.flush(torneoDePrueba(), { status: 201, statusText: 'Created' });
   });
 
-  it('obtenerActivo devuelve el torneo activo', () => {
-    let recibido: Torneo | null | undefined;
-    servicio.obtenerActivo().subscribe((t) => (recibido = t));
+  it('obtenerActivos pide GET /torneos/activos y devuelve la lista (uno por tipo como máximo)', () => {
+    let recibidos: Torneo[] = [];
+    servicio.obtenerActivos().subscribe((t) => (recibidos = t));
 
-    http.expectOne(`${base}/activo`).flush(torneoDePrueba());
+    const req = http.expectOne(`${base}/activos`);
+    expect(req.request.method).toBe('GET');
+    req.flush([torneoDePrueba(), torneoDePrueba({ id: 2, nombre: 'Copa 11', tipo: 'FUTBOL_11' })]);
 
-    expect(recibido!.nombre).toBe('Copa Apertura');
+    expect(recibidos.map((t) => t.nombre)).toEqual(['Copa Apertura', 'Copa 11']);
   });
 
-  it('obtenerActivo devuelve null si la API responde 404 (no hay torneo activo)', () => {
-    let recibido: Torneo | null | undefined;
-    servicio.obtenerActivo().subscribe((t) => (recibido = t));
+  it('obtenerActivos devuelve una lista vacía si no hay torneos activos', () => {
+    let recibidos: Torneo[] | undefined;
+    servicio.obtenerActivos().subscribe((t) => (recibidos = t));
 
-    http.expectOne(`${base}/activo`).flush({ detail: 'No hay un torneo activo' }, { status: 404, statusText: 'Not Found' });
+    http.expectOne(`${base}/activos`).flush([]);
 
-    expect(recibido).toBeNull();
+    expect(recibidos).toEqual([]);
   });
 
-  it('obtenerActivo deja pasar los demás errores', () => {
+  it('obtenerActivos deja pasar los errores', () => {
     let status = 0;
-    servicio.obtenerActivo().subscribe({ error: (e) => (status = e.status) });
+    servicio.obtenerActivos().subscribe({ error: (e) => (status = e.status) });
 
-    http.expectOne(`${base}/activo`).flush({ detail: 'x' }, { status: 500, statusText: 'Server Error' });
+    http.expectOne(`${base}/activos`).flush({ detail: 'x' }, { status: 500, statusText: 'Server Error' });
 
     expect(status).toBe(500);
   });

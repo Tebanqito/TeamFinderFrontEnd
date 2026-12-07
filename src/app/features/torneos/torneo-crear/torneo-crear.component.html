@@ -23,7 +23,9 @@
         Tipo
         <select name="tipo" [(ngModel)]="datos.tipo">
           @for (opcion of tipos; track opcion.valor) {
-            <option [ngValue]="opcion.valor">{{ opcion.nombre }}</option>
+            <option [ngValue]="opcion.valor" [disabled]="ocupado(opcion.valor)">
+              {{ opcion.nombre }}{{ ocupado(opcion.valor) ? ' (ya hay un torneo activo)' : '' }}
+            </option>
           }
         </select>
       </label>

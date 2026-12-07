@@ -126,6 +126,8 @@ describe('EquiposComponent', () => {
 
       boton('Abandonar equipo').click();
       await fixture.whenStable();
+      http.expectOne(`${environment.apiUrl}/torneos/activos`).flush([]);
+      await fixture.whenStable();
       boton('Sí, abandonar').click();
       await fixture.whenStable();
       http.expectOne(`${urlEquipos}/1/miembros/me`).flush(null, { status: 204, statusText: 'No Content' });

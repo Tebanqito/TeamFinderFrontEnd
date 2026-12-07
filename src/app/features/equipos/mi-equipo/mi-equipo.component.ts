@@ -7,11 +7,13 @@ import { EquipoDetalle, EquipoEditarRequest, nombreDeTipo } from '../../../core/
 import { AmigoService } from '../../../core/services/amigo.service';
 import { EquipoService } from '../../../core/services/equipo.service';
 import { NotificacionService } from '../../../core/services/notificacion.service';
+import { TorneoService } from '../../../core/services/torneo.service';
 import { leerProblema, mensajeDeError } from '../../../core/utils/problema-api';
 
 /**
  * Tarjeta del equipo del usuario. Cualquier integrante puede editar nombre y descripción,
- * sumar a un amigo (entra directo, sin aceptar) o abandonar el equipo.
+ * sumar a un amigo (entra directo, sin aceptar) o abandonar el equipo. Si el equipo juega un torneo activo,
+ * para irse tiene que elegir a un amigo sin equipo que ocupe su lugar.
  */
 @Component({
   selector: 'app-mi-equipo',
@@ -22,6 +24,7 @@ import { leerProblema, mensajeDeError } from '../../../core/utils/problema-api';
 export class MiEquipoComponent {
   private readonly equipoService = inject(EquipoService);
   private readonly amigoService = inject(AmigoService);
+  private readonly torneoService = inject(TorneoService);
   private readonly notificaciones = inject(NotificacionService);
 
   readonly equipo = input.required<EquipoDetalle>();
@@ -46,6 +49,12 @@ export class MiEquipoComponent {
   protected readonly confirmandoSalida = signal(false);
   protected readonly saliendo = signal(false);
   protected readonly errorSalida = signal<string | null>(null);
+  /** Mientras se consulta si el equipo juega un torneo activo. */
+  protected readonly verificandoSalida = signal(false);
+  /** El equipo juega un torneo activo: hace falta un reemplazo. */
+  protected readonly requiereReemplazo = signal(false);
+  protected readonly reemplazosDisponibles = signal<Amigo[]>([]);
+  protected reemplazoElegido: number | null = null;
 
   // Agregar amigo
   protected readonly agregando = signal(false);
@@ -110,10 +119,57 @@ export class MiEquipoComponent {
     });
   }
 
+  /** Abre la confirmación; antes revisa si el equipo juega un torneo activo para pedir el reemplazo. */
+  protected empezarSalida(): void {
+    this.confirmandoSalida.set(true);
+    this.verificandoSalida.set(true);
+    this.requiereReemplazo.set(false);
+    this.reemplazosDisponibles.set([]);
+    this.reemplazoElegido = null;
+    this.errorSalida.set(null);
+
+    this.torneoService.obtenerActivos().subscribe({
+      next: (torneos) => {
+        const id = this.equipo().id;
+        if (torneos.some((t) => t.equipos.some((e) => e.id === id))) {
+          this.cargarReemplazos();
+        } else {
+          this.verificandoSalida.set(false);
+        }
+      },
+      // Si no se pudo consultar, se sigue: la API rechaza la salida si hacía falta un reemplazo
+      error: () => this.verificandoSalida.set(false),
+    });
+  }
+
+  private cargarReemplazos(): void {
+    this.requiereReemplazo.set(true);
+    this.amigoService.listar().subscribe({
+      next: (amigos) => {
+        this.reemplazosDisponibles.set(amigos.filter((a) => a.equipoId === null));
+        this.verificandoSalida.set(false);
+      },
+      error: (err: HttpErrorResponse) => {
+        this.verificandoSalida.set(false);
+        this.errorSalida.set(mensajeDeError(err));
+      },
+    });
+  }
+
+  protected cancelarSalida(): void {
+    this.confirmandoSalida.set(false);
+    this.requiereReemplazo.set(false);
+    this.errorSalida.set(null);
+  }
+
   protected abandonar(): void {
+    if (this.requiereReemplazo() && this.reemplazoElegido === null) {
+      return;
+    }
     this.saliendo.set(true);
     this.errorSalida.set(null);
-    this.equipoService.abandonar(this.equipo().id).subscribe({
+    const reemplazo = this.requiereReemplazo() ? (this.reemplazoElegido ?? undefined) : undefined;
+    this.equipoService.abandonar(this.equipo().id, reemplazo).subscribe({
       next: () => {
         this.saliendo.set(false);
         this.confirmandoSalida.set(false);
@@ -122,7 +178,7 @@ export class MiEquipoComponent {
       },
       error: (err: HttpErrorResponse) => {
         this.saliendo.set(false);
-        // Ej.: 409 si el equipo juega el torneo activo
+        // Ej.: 409 si el reemplazo ya tiene equipo
         this.errorSalida.set(mensajeDeError(err));
       },
     });

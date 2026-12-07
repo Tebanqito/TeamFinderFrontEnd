@@ -130,6 +130,15 @@ describe('EquipoService', () => {
     req.flush(null, { status: 204, statusText: 'No Content' });
   });
 
+  it('abandonar con reemplazo envía el parámetro reemplazoId', () => {
+    servicio.abandonar(4, 9).subscribe();
+
+    const req = http.expectOne((r) => r.url === `${base}/4/miembros/me`);
+    expect(req.request.method).toBe('DELETE');
+    expect(req.request.params.get('reemplazoId')).toBe('9');
+    req.flush(null, { status: 204, statusText: 'No Content' });
+  });
+
   it('eliminar envía DELETE /equipos/{id}', () => {
     servicio.eliminar(4).subscribe();
 

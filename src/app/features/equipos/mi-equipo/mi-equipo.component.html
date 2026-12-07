@@ -73,7 +73,7 @@
         <button class="btn alt sm" type="button" (click)="abrirAgregarAmigo()">Agregar amigo</button>
       }
       @if (!confirmandoSalida()) {
-        <button class="btn bad sm" type="button" (click)="confirmandoSalida.set(true)">Abandonar equipo</button>
+        <button class="btn bad sm" type="button" (click)="empezarSalida()">Abandonar equipo</button>
       }
     </div>
   }
@@ -108,13 +108,36 @@
 
   @if (confirmandoSalida()) {
     <div class="confirmacion" role="alertdialog" aria-label="Confirmar salida">
-      <span>¿Seguro que querés abandonar "{{ equipo().nombre }}"?</span>
-      <button class="btn bad sm" type="button" [disabled]="saliendo()" (click)="abandonar()">
-        {{ saliendo() ? 'Saliendo...' : 'Sí, abandonar' }}
-      </button>
-      <button class="btn out sm" type="button" [disabled]="saliendo()" (click)="confirmandoSalida.set(false); errorSalida.set(null)">
-        Cancelar
-      </button>
+      @if (verificandoSalida()) {
+        <span class="muted" role="status">Revisando si tu equipo juega un torneo...</span>
+      } @else if (requiereReemplazo()) {
+        @if (reemplazosDisponibles().length === 0) {
+          <span>
+            Tu equipo participa de un torneo activo y no tenés amigos sin equipo para que te reemplacen,
+            así que por ahora no podés abandonarlo.
+          </span>
+        } @else {
+          <span>Tu equipo participa de un torneo activo: elegí a un amigo sin equipo que ocupe tu lugar.</span>
+          <label>
+            Reemplazo
+            <select name="reemplazo" [(ngModel)]="reemplazoElegido">
+              <option [ngValue]="null">Elegí un amigo</option>
+              @for (amigo of reemplazosDisponibles(); track amigo.id) {
+                <option [ngValue]="amigo.id">{{ amigo.nombre }}</option>
+              }
+            </select>
+          </label>
+          <button class="btn bad sm" type="button" [disabled]="reemplazoElegido === null || saliendo()" (click)="abandonar()">
+            {{ saliendo() ? 'Saliendo...' : 'Abandonar y dejar al reemplazo' }}
+          </button>
+        }
+      } @else {
+        <span>¿Seguro que querés abandonar "{{ equipo().nombre }}"?</span>
+        <button class="btn bad sm" type="button" [disabled]="saliendo()" (click)="abandonar()">
+          {{ saliendo() ? 'Saliendo...' : 'Sí, abandonar' }}
+        </button>
+      }
+      <button class="btn out sm" type="button" [disabled]="saliendo()" (click)="cancelarSalida()">Cancelar</button>
     </div>
     @if (errorSalida(); as mensaje) {
       <p class="error general" role="alert">{{ mensaje }}</p>

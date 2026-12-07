@@ -55,9 +55,13 @@ export class EquipoService {
     return this.http.post<EquipoDetalle>(`${this.equiposUrl}/${id}/miembros/${usuarioId}`, {});
   }
 
-  /** DELETE /equipos/{id}/miembros/me. Si el equipo queda vacío, la API lo elimina. */
-  abandonar(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.equiposUrl}/${id}/miembros/me`);
+  /**
+   * DELETE /equipos/{id}/miembros/me. Si el equipo queda vacío, la API lo elimina.
+   * Si el equipo juega un torneo activo hay que indicar un amigo sin equipo (`reemplazoId`) que ocupe el lugar.
+   */
+  abandonar(id: number, reemplazoId?: number): Observable<void> {
+    const params = reemplazoId === undefined ? undefined : { reemplazoId };
+    return this.http.delete<void>(`${this.equiposUrl}/${id}/miembros/me`, { params });
   }
 
   /** DELETE /equipos/{id}. Solo el owner; los integrantes quedan sin equipo. */

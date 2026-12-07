@@ -5,10 +5,47 @@ form {
   gap: 0.8rem;
 }
 
-label {
+.autocompletar {
+  position: relative;
   flex: 1 1 260px;
 }
 
 .btn {
   width: auto;
+}
+
+.sugerencias {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  margin: 0.2rem 0 0;
+  padding: 0.25rem;
+  list-style: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+.sugerencias li {
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.sugerencias li:hover,
+.sugerencias li.activa {
+  background: var(--chip);
+}
+
+.sugerencias li.vacio {
+  color: var(--muted);
+  cursor: default;
+}
+
+.sugerencias li.vacio:hover {
+  background: transparent;
 }

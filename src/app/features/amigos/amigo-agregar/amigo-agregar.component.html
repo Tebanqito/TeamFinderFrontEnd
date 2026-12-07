@@ -1,21 +1,53 @@
 <section class="card gold">
   <h2>Agregar amigo</h2>
   <form #f="ngForm" novalidate (ngSubmit)="enviar(f)">
-    <label>
-      Nombre del usuario
-      <input
-        name="nombre"
-        type="text"
-        maxlength="50"
-        required
-        [(ngModel)]="nombre"
-        #campo="ngModel"
-        [class.invalido]="f.submitted && !nombre.trim()"
-      />
-      @if (f.submitted && !nombre.trim()) {
-        <span class="error" role="alert">Escribí el nombre del usuario</span>
+    <div class="autocompletar">
+      <label>
+        Nombre del usuario
+        <input
+          name="nombre"
+          type="text"
+          maxlength="50"
+          autocomplete="off"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-controls="sugerencias-amigos"
+          [attr.aria-expanded]="sugerencias().length > 0 || sinResultados()"
+          [attr.aria-activedescendant]="indiceActivo() >= 0 ? 'sugerencia-' + indiceActivo() : null"
+          required
+          [(ngModel)]="nombre"
+          (ngModelChange)="alEscribir($event)"
+          (keydown)="alTocarTecla($event)"
+          (blur)="cerrarSugerencias()"
+          #campo="ngModel"
+          [class.invalido]="f.submitted && !nombre.trim()"
+        />
+        @if (f.submitted && !nombre.trim()) {
+          <span class="error" role="alert">Escribí el nombre del usuario</span>
+        }
+      </label>
+
+      @if (sugerencias().length > 0) {
+        <ul class="sugerencias" id="sugerencias-amigos" role="listbox" aria-label="Sugerencias de usuarios">
+          @for (usuario of sugerencias(); track usuario.id; let i = $index) {
+            <!-- mousedown (y no click) para que se elija antes de que el campo pierda el foco -->
+            <li
+              role="option"
+              [id]="'sugerencia-' + i"
+              [class.activa]="i === indiceActivo()"
+              [attr.aria-selected]="i === indiceActivo()"
+              (mousedown)="$event.preventDefault(); elegir(usuario)"
+            >
+              {{ usuario.nombre }}
+            </li>
+          }
+        </ul>
+      } @else if (sinResultados()) {
+        <ul class="sugerencias" id="sugerencias-amigos" role="listbox" aria-label="Sugerencias de usuarios">
+          <li class="vacio" role="option" aria-selected="false">No hay usuarios con ese nombre</li>
+        </ul>
       }
-    </label>
+    </div>
     <button class="btn" type="submit" [disabled]="enviando()">
       {{ enviando() ? 'Enviando...' : 'Enviar solicitud' }}
     </button>
